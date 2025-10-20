@@ -1,0 +1,60 @@
+<?php
+// CORS headers - MUST BE AT THE VERY TOP BEFORE ANY OTHER CODE
+header("Access-Control-Allow-Origin: *");
+header("Access-Control-Allow-Methods: POST, OPTIONS");
+header("Access-Control-Allow-Headers: Content-Type");
+header("Content-Type: application/json");
+
+// Handle preflight request
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    exit(0);
+}
+
+// Include DB connection
+include('../db_connect.php'); 
+
+// Read JSON input
+$data = json_decode(file_get_contents('php://input'), true);
+
+// Check if JSON is received
+if (!$data) {
+    echo json_encode([
+        "success" => false,
+        "error" => "No data received"
+    ]);
+    exit;
+}
+
+// Extract and validate input
+$milkid = isset($data['milkid']) ? trim($data['milkid']) : null;
+$cowid = isset($data['cowid']) ? trim($data['cowid']) : null;
+$date_collected = isset($data['date_collected']) ? $data['date_collected'] : null;
+$quantity = isset($data['quantity']) ? floatval($data['quantity']) : null;
+$quality = isset($data['quality']) ? trim($data['quality']) : null;
+
+
+
+if (!$transactionid ||!$type || !$description || !$amount || !$transaction_date) {
+    echo json_encode([
+        "success" => false,
+        "error" => "All fields are required"
+    ]);
+    exit;
+}
+
+try {
+    // Prepare SQL statement using PDO
+    $stmt = $pdo->prepare("INSERT INTO expenses (milkid, cowid, date_collected, quantity, quality) VALUES (?, ?, ?, ?, ?)");
+    $stmt->execute([$milkid, $cowid, $date_collected, $quantity, $quality]);
+    
+    echo json_encode([
+        "success" => true,
+        "message" => "New milk record added successfully",
+        "id" => $pdo->lastInsertId() // Optional: return the auto-generated ID
+    ]);
+} catch (PDOException $e) {
+    echo json_encode([
+        "success" => false,
+        "error" => "Database error: " . $e->getMessage()
+    ]);
+}
